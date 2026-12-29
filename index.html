@@ -269,17 +269,18 @@ $('#bh').onclick=openHome;$('#bd').onclick=openDaily;
 $('#bn').onclick=()=>{const d=curDir||LS.root;if(!LS.root)return;sheet('Создать в: '+(names.get(d)||LS.rootName),[['📄 Новая заметка',()=>mkIn(d,'note')],['📁 Новая папка',()=>mkIn(d,'folder')],['📂 Выбрать другую папку…',async()=>{const f=await pickFolder('Создать в');if(f){curDir=f.id;names.set(f.id,f.name);$('#bn').click()}}]])};
 
 /* Right drawer: settings */
-function drawSet(){$('#set').innerHTML=`<label>OAuth Client ID</label><input id="cid" value="${esc(LS.cid||'')}" autocapitalize="off" autocorrect="off">
- <label>Папка хранилища (название, ID или ссылка)</label><input id="root" value="${esc(LS.rootName||'')}" autocapitalize="off" autocorrect="off">
- <label>Главная страница (путь от папки хранилища)</label><input id="home" value="${esc(LS.home||HOME)}">
+function drawSet(){$('#set').innerHTML=`<form id="sf" autocomplete="on" style="display:flex;flex-direction:column;gap:6px"><label>OAuth Client ID (логин)</label><input id="cid" name="username" type="text" autocomplete="username" value="${esc(LS.cid||'')}" autocapitalize="off" autocorrect="off">
+ <label>Папка хранилища (пароль: название, ID или ссылка)</label><input id="root" name="password" type="password" autocomplete="current-password" value="${esc(LS.rootName||'')}" autocapitalize="off" autocorrect="off">
+ <label>Главная страница (путь от папки хранилища)</label><input id="home" name="home" autocomplete="off" value="${esc(LS.home||HOME)}">
  <label>Размер текста</label><input type="range" id="fs" min="14" max="24" value="${LS.fs||17}">
- <button class="btn" id="sv">Сохранить и открыть</button><button class="btn g" id="lo">Выйти из аккаунта</button>`;
+ <button class="btn" id="sv">Сохранить и открыть</button><button type="button" class="btn g" id="lo">Выйти из аккаунта</button></form>`;
  $('#fs').oninput=e=>{LS.fs=e.target.value;document.documentElement.style.setProperty('--fs',e.target.value+'px')};
- $('#sv').onclick=safe(async()=>{let r=$('#root').value.trim();const cid=$('#cid').value.trim(),um=r.match(/folders\/([\w-]+)/)||r.match(/[?&]id=([\w-]+)/);if(um)r=um[1];
+ const sv=safe(async()=>{let r=$('#root').value.trim();const cid=$('#cid').value.trim(),um=r.match(/folders\/([\w-]+)/)||r.match(/[?&]id=([\w-]+)/);if(um)r=um[1];
   if(!cid||!r)return toast('Заполни Client ID и папку');LS.cid=cid;tc=null;LS.home=$('#home').value.trim()||HOME;
   let f;if(/^[\w-]{25,}$/.test(r))f=await api(`files/${r}?fields=id,name&supportsAllDrives=true`);
   else{f=(await ls(`name='${q1(r)}' and mimeType='${FOLDER}' and trashed=false`))[0];if(!f)throw new Error('Папка «'+r+'» не найдена')}
   LS.root=f.id;LS.rootName=f.name;tabs=[];ai=-1;kids.clear();closeD();renderAll();openHome()});
+ $('#sf').onsubmit=e=>{e.preventDefault();sv()};
  $('#lo').onclick=()=>{if(tok&&window.google)google.accounts.oauth2.revoke(tok);tok=null;exp=0;delete LS.tok;delete LS.exp;toast('Вы вышли')}}
 
 /* Drawers & gestures */
