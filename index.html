@@ -1,265 +1,272 @@
 <!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
+<html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Vault">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#1e1e1e">
-<meta name="claude:search" content="Personal mobile Markdown notes app in the style of Obsidian. Reads, renders and edits .md files from a Google Drive folder, with wikilinks, tags, search and new notes. Dark purple theme.">
-<title>Vault</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vault"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1e1e1e"><title>Vault</title>
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%231e1e1e'/%3E%3Cpath d='M90 30l42 30-12 66-30 24-30-24-12-66z' fill='%238b7cf6'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#1e1e1e;--panel:#262626;--line:#363636;--tx:#dcddde;--mut:#8a8a8a;--ac:#8b7cf6;--ac2:#3a3366;--r:10px}
+:root{--bg:#1e1e1e;--pn:#262626;--ln:#363636;--tx:#dcddde;--mu:#8a8a8a;--ac:#8b7cf6;--ac2:#3a3366;--r:10px;--fs:17px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 -apple-system,"SF Pro Text",system-ui,sans-serif}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 -apple-system,system-ui,sans-serif;overflow:hidden}
 body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
-header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
-header .t{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
-button{font:inherit;color:inherit;background:none;border:0;padding:8px 12px;border-radius:var(--r);cursor:pointer}
-header button{color:var(--ac);min-width:44px}
-header button:disabled,header button[hidden]{visibility:hidden}
-main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
-nav{display:flex;border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mut);padding:8px 0}
-nav button b{font-size:20px;font-weight:400;line-height:1}
-nav button.on{color:var(--ac)}
-.row{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left;border-radius:0}
-.row:active{background:var(--ac2)}
-.row .i{width:22px;text-align:center;color:var(--mut)}
-.row.d .i{color:var(--ac)}
-.row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row small{color:var(--mut);font-size:12px}
-.crumb{padding:10px 16px;color:var(--mut);font-size:13px;border-bottom:1px solid var(--line)}
-.empty{padding:40px 24px;text-align:center;color:var(--mut)}
-.note{padding:16px 18px 60px;max-width:720px;margin:0 auto;font-size:17px;line-height:1.65;overflow-wrap:anywhere}
-.note h1,.note h2,.note h3,.note h4{line-height:1.25;margin:1.4em 0 .5em}
-.note h1{font-size:1.8em}.note h2{font-size:1.45em;border-bottom:1px solid var(--line);padding-bottom:.2em}.note h3{font-size:1.2em}
-.note>:first-child{margin-top:0}
-.note a{color:var(--ac)}
-.note a.wl{text-decoration:none;border-bottom:1px solid var(--ac2)}
+button{font:inherit;color:inherit;background:none;border:0;padding:8px 11px;border-radius:var(--r);cursor:pointer}
+header{display:flex;align-items:center;padding:4px 6px;background:var(--pn);border-bottom:1px solid var(--ln)}
+header .t{flex:1;min-width:0;text-align:center;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{color:var(--ac);font-size:20px;min-width:42px}
+[hidden]{display:none!important}
+#tabs{display:flex;overflow-x:auto;background:var(--pn);border-bottom:1px solid var(--ln);scrollbar-width:none}
+.tab{display:flex;align-items:center;gap:8px;padding:8px 6px 8px 14px;font-size:13px;color:var(--mu);white-space:nowrap;border-right:1px solid var(--ln);max-width:55vw}
+.tab span{overflow:hidden;text-overflow:ellipsis}.tab.on{color:var(--tx);background:var(--bg);box-shadow:inset 0 -2px var(--ac)}
+.tab i{font-style:normal;padding:2px 7px;font-size:16px;color:var(--mu)}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative}
+.empty{padding:48px 24px;text-align:center;color:var(--mu)}.empty button{background:var(--pn);margin:6px;border:1px solid var(--ln)}
+.note{padding:16px 18px 90px;max-width:720px;margin:0 auto;font-size:var(--fs);line-height:1.65;overflow-wrap:anywhere}
+.note h1,.note h2,.note h3,.note h4{line-height:1.25;margin:1.4em 0 .5em}.note h1{font-size:1.8em}.note h2{font-size:1.45em;border-bottom:1px solid var(--ln);padding-bottom:.2em}.note h3{font-size:1.2em}
+.note>:first-child{margin-top:0}.note a{color:var(--ac)}.note a.wl{text-decoration:none;border-bottom:1px solid var(--ac2)}
 .tag{background:var(--ac2);color:#c9c1ff;border-radius:20px;padding:1px 9px;font-size:.85em}
-.note code{background:var(--panel);padding:2px 5px;border-radius:5px;font:.88em ui-monospace,Menlo,monospace}
-.note pre{background:var(--panel);padding:12px;border-radius:var(--r);overflow-x:auto;border:1px solid var(--line)}
-.note pre code{padding:0;background:none}
+.note code{background:var(--pn);padding:2px 5px;border-radius:5px;font:.88em ui-monospace,Menlo,monospace}
+.note pre{background:var(--pn);padding:12px;border-radius:var(--r);overflow-x:auto;border:1px solid var(--ln)}.note pre code{padding:0;background:none}
 .note blockquote{margin:1em 0;padding:.2em 1em;border-left:3px solid var(--ac);color:#b8b8b8}
-.note table{border-collapse:collapse;display:block;overflow-x:auto}
-.note th,.note td{border:1px solid var(--line);padding:6px 10px}
-.note img{max-width:100%;border-radius:8px}
-.note hr{border:0;border-top:1px solid var(--line)}
-.note li input{margin-right:6px;accent-color:var(--ac)}
-textarea{display:block;width:100%;height:100%;background:var(--bg);color:var(--tx);border:0;outline:0;resize:none;padding:16px 18px 80px;font:15px/1.6 ui-monospace,Menlo,monospace}
-.srch{padding:12px 16px;border-bottom:1px solid var(--line)}
-.srch input,.form input{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--tx);border-radius:var(--r);padding:11px 14px;font:inherit;outline:0}
-.srch input:focus,.form input:focus{border-color:var(--ac)}
-.form{padding:20px 18px;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
-.form label{margin-top:12px;font-size:14px;color:var(--mut)}
-.btn{background:var(--ac);color:#12102a;font-weight:600;margin-top:18px;padding:12px}
-.btn.g{background:var(--panel);color:var(--tx);border:1px solid var(--line)}
-.form p{font-size:13px;color:var(--mut);margin:4px 0}
-#login{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:9}
-#login[hidden]{display:none}
-#login div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(86vw,340px);text-align:center}
-#toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#444;padding:10px 16px;border-radius:20px;font-size:14px;max-width:86vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
-#toast.on{opacity:1}
-</style>
-</head>
-<body>
-<header>
-  <button id="back" aria-label="Назад">‹</button>
-  <div class="t" id="title">Vault</div>
-  <button id="a1"></button><button id="a2" hidden>Сохранить</button>
-</header>
+.note blockquote.co{border:1px solid var(--ln);border-left:4px solid var(--ac);background:var(--pn);border-radius:var(--r);color:var(--tx);padding:.6em 1em}
+.co.warning,.co.caution{border-left-color:#e0a030}.co.danger,.co.error,.co.bug{border-left-color:#e05555}.co.tip,.co.success{border-left-color:#3cb27a}
+.note table{border-collapse:collapse;display:block;overflow-x:auto}.note th,.note td{border:1px solid var(--ln);padding:6px 10px}
+.note img,.note video{max-width:100%;border-radius:8px}.emb audio{width:100%}.emb.tx{border-left:2px solid var(--ac2);padding-left:12px;margin:1em 0}
+.file{display:inline-block;background:var(--pn);border:1px solid var(--ln);padding:8px 14px;border-radius:var(--r);text-decoration:none}
+.note hr{border:0;border-top:1px solid var(--ln)}.note li input{margin-right:6px;accent-color:var(--ac)}
+textarea{display:block;width:100%;height:100%;background:var(--bg);color:var(--tx);border:0;outline:0;resize:none;padding:16px 18px 100px;font:calc(var(--fs) - 2px)/1.6 ui-monospace,Menlo,monospace}
+#fab{position:absolute;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ac);color:#12102a;font-weight:600;padding:12px 20px;border-radius:30px;box-shadow:0 4px 16px #0008;z-index:3}
+#scrim{position:fixed;inset:0;background:#0009;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}#scrim.on{opacity:1;pointer-events:auto}
+.dr{position:fixed;top:0;bottom:0;width:min(88vw,350px);background:var(--pn);z-index:21;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);transition:transform .22s;border:0 solid var(--ln)}
+#dl{left:0;transform:translateX(-102%);border-right-width:1px}#dr{right:0;transform:translateX(102%);border-left-width:1px}.dr.on{transform:none}
+.dr .top{padding:10px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--ln)}
+input[type=text],input[type=search],.dr input{width:100%;background:var(--bg);border:1px solid var(--ln);color:var(--tx);border-radius:var(--r);padding:10px 13px;font:inherit;outline:0}
+input:focus{border-color:var(--ac)}
+.seg{display:flex;gap:4px}.seg button{flex:1;font-size:17px;color:var(--mu);padding:8px 0}.seg button.on{color:var(--ac);background:var(--ac2)}
+.acts{display:flex;gap:6px}.acts button{flex:1;background:var(--bg);border:1px solid var(--ln);font-size:13px;padding:8px 4px}
+#pane{flex:1;overflow-y:auto;padding-bottom:env(safe-area-inset-bottom,0px)}
+.ph{padding:10px 14px;color:var(--mu);font-size:12px}
+.row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 14px;border-radius:0;font-size:15px}
+.row.on{background:var(--ac2)}.row:active{background:var(--ac2)}.row .i{width:16px;text-align:center;color:var(--mu);flex:none}.row.d .i{color:var(--ac)}
+.row span.n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.form{padding:14px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}.form label{margin-top:10px;font-size:13px;color:var(--mu)}
+.btn{background:var(--ac);color:#12102a;font-weight:600;margin-top:14px;padding:11px}.btn.g{background:var(--bg);color:var(--tx);border:1px solid var(--ln)}
+#menu{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 50px);background:var(--pn);border:1px solid var(--ln);border-radius:12px;z-index:30;min-width:220px;box-shadow:0 8px 30px #000a;overflow:hidden}
+#menu button{display:block;width:100%;text-align:left;border-radius:0;padding:12px 16px;border-bottom:1px solid var(--ln)}#menu button:last-child{border:0}
+#modal{position:fixed;inset:0;background:#000b;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--pn);width:min(100%,520px);max-height:80vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+.sheet h3{margin:0;padding:14px 16px;font-size:15px;border-bottom:1px solid var(--ln)}.sheet .lst{overflow-y:auto;flex:1}.sheet .bt{display:flex;gap:6px;padding:10px}.sheet .bt button{flex:1;background:var(--bg);border:1px solid var(--ln)}.sheet .bt .ok{background:var(--ac);color:#12102a;font-weight:600}
+#login{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:50}
+#login div{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:24px;width:min(86vw,340px);text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#444;padding:10px 16px;border-radius:20px;font-size:14px;max-width:86vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}#toast.on{opacity:1}
+</style></head><body>
+<header><button id="bl">☰</button><div class="t" id="title">Vault</div><button id="tg" hidden>✎</button><button id="mn" hidden>⋯</button><button id="br">⚙</button></header>
+<div id="tabs" hidden></div>
 <main id="main"></main>
-<nav>
-  <button data-v="files"><b>▤</b>Файлы</button>
-  <button data-v="search"><b>⌕</b>Поиск</button>
-  <button id="new"><b>＋</b>Новая</button>
-  <button data-v="set"><b>⚙</b>Настройки</button>
-</nav>
-<div id="login" hidden><div><p>Нужен вход в Google Drive</p><button class="btn" id="loginBtn" style="width:100%">Войти</button></div></div>
+<button id="fab" hidden>Сохранить</button>
+<div id="scrim"></div>
+<aside class="dr" id="dl"><div class="top">
+  <input type="search" id="q" placeholder="Поиск по хранилищу" enterkeyhint="search">
+  <div class="acts"><button id="bh">🏠 Главная</button><button id="bd">📅 Сегодня</button><button id="bn">＋ Новая</button></div>
+  <div class="seg" id="seg"></div></div><div id="pane"></div></aside>
+<aside class="dr" id="dr"><div class="top"><b>Настройки</b></div><div class="form" id="set"></div></aside>
+<div id="menu" hidden></div><div id="modal" hidden></div>
+<div id="login" hidden><div><p>Нужен вход в Google Drive</p><button class="btn" id="lb" style="width:100%">Войти</button></div></div>
 <div id="toast"></div>
-
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
-const $=s=>document.querySelector(s), LS=localStorage, API='https://www.googleapis.com/drive/v3/';
-const FOLDER='application/vnd.google-apps.folder';
-const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const q1=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-let tok=LS.tok||null, exp=+LS.exp||0, tc, waiters=[];
-let stack=JSON.parse(LS.stack||'[]'), view='files', cur=null, editing=false;
+const $=s=>document.querySelector(s),LS=localStorage,API='https://www.googleapis.com/drive/v3/',UP='https://www.googleapis.com/upload/drive/v3/files';
+const FOLDER='application/vnd.google-apps.folder',HOME='00 Files/Base/🏠 Homepage';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const q1=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'"),isMd=f=>/\.md$/i.test(f.name),bn=n=>n.replace(/\.md$/i,'');
+const J=(m,b)=>({method:m,headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+let tok=LS.tok||null,exp=+LS.exp||0,tc,waiters=[],tabs=[],ai=-1,pane=LS.pane||'files';
+const openF=new Set(JSON.parse(LS.open||'[]')),kids=new Map(),blobs=new Map(),bm=()=>JSON.parse(LS.bm||'[]');
+document.documentElement.style.setProperty('--fs',(LS.fs||17)+'px');
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2800)}
+const safe=fn=>async(...a)=>{try{return await fn(...a)}catch(e){toast(e.message)}};
 
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
+/* Auth */
+function getTok(){if(tok&&Date.now()<exp-60000)return Promise.resolve(tok);return new Promise(r=>{waiters.push(r);$('#login').hidden=false})}
+$('#lb').onclick=()=>{
+  if(!window.google)return toast('Google ещё загружается');
+  tc=tc||google.accounts.oauth2.initTokenClient({client_id:LS.cid,scope:'https://www.googleapis.com/auth/drive',callback:r=>{
+    if(r.error)return toast('Ошибка входа: '+r.error);
+    tok=r.access_token;exp=Date.now()+r.expires_in*1000;LS.tok=tok;LS.exp=exp;$('#login').hidden=true;waiters.splice(0).forEach(f=>f(tok))}});
+  tc.requestAccessToken({prompt:''})};
+async function api(p,o={},raw){
+  const t=await getTok(),r=await fetch(p.startsWith('http')?p:API+p,{...o,headers:{Authorization:'Bearer '+t,...(o.headers||{})}});
+  if(r.status===401){tok=null;exp=0;return api(p,o,raw)}
+  if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,120));
+  return raw?r.text():r.json()}
+async function ls(q){const u=new URLSearchParams({q,fields:'files(id,name,mimeType,modifiedTime)',pageSize:200,orderBy:'folder,name',supportsAllDrives:true,includeItemsFromAllDrives:true});return (await api('files?'+u)).files}
+const child=async(p,n)=>(await ls(`'${p}' in parents and name='${q1(n)}' and trashed=false`))[0];
+async function mk(name,parent,mime,content=''){
+  if(mime===FOLDER)return api('files?fields=id,name,mimeType,modifiedTime&supportsAllDrives=true',J('POST',{name,parents:[parent],mimeType:FOLDER}));
+  const b='b'+Date.now();
+  return api(UP+'?uploadType=multipart&fields=id,name,mimeType,modifiedTime&supportsAllDrives=true',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
+    body:`--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({name,parents:[parent],mimeType:mime})}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n${content}\r\n--${b}--`})}
+async function byPath(p,create,file){
+  let id=LS.root,f=null;const s=p.split('/').filter(Boolean);
+  for(let i=0;i<s.length;i++){const last=file&&i===s.length-1;
+    f=await child(id,s[i]);if(!f&&last)f=await child(id,s[i]+'.md');
+    if(!f){if(!create)return null;const n=last&&!/\.md$/.test(s[i])?s[i]+'.md':s[i];f=await mk(n,id,last?'text/markdown':FOLDER,last?'# '+bn(n)+'\n\n':'')}
+    id=f.id}
+  return f}
+async function pathOf(id){const a=[];while(id&&id!==LS.root){const m=await api(`files/${id}?fields=name,parents&supportsAllDrives=true`);a.unshift(m.name);id=(m.parents||[])[0]}return a.join('/')}
+const fileByName=async n=>(await ls(`name='${q1(n.split('/').pop())}' and trashed=false`))[0];
 
-/* ---------- Auth ---------- */
-function getTok(){
-  if(tok&&Date.now()<exp-60000)return Promise.resolve(tok);
-  return new Promise(r=>{waiters.push(r);$('#login').hidden=false});
-}
-$('#loginBtn').onclick=()=>{
-  if(!window.google){toast('Google ещё загружается, попробуй снова');return}
-  tc=tc||google.accounts.oauth2.initTokenClient({
-    client_id:LS.cid,scope:'https://www.googleapis.com/auth/drive',
-    callback:r=>{
-      if(r.error){toast('Ошибка входа: '+r.error);return}
-      tok=r.access_token;exp=Date.now()+r.expires_in*1000;LS.tok=tok;LS.exp=exp;
-      $('#login').hidden=true;waiters.splice(0).forEach(f=>f(tok));
-    }});
-  tc.requestAccessToken({prompt:''});
-};
-async function api(path,opt={},raw){
-  const t=await getTok();
-  const r=await fetch(path.startsWith('http')?path:API+path,{...opt,headers:{Authorization:'Bearer '+t,...(opt.headers||{})}});
-  if(r.status===401){tok=null;exp=0;return api(path,opt,raw)}
-  if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,140));
-  return raw?r.text():r.json();
-}
-async function ls(q){
-  const u=new URLSearchParams({q,fields:'files(id,name,mimeType,modifiedTime)',pageSize:200,orderBy:'folder,name',supportsAllDrives:true,includeItemsFromAllDrives:true});
-  return (await api('files?'+u)).files;
-}
-const isMd=f=>/\.md$/i.test(f.name);
-
-/* ---------- Markdown ---------- */
-function md(t){
+/* Markdown */
+const links=t=>[...new Set([...t.matchAll(/(?<!!)\[\[([^\]|#]+)/g)].map(m=>m[1].trim()))];
+function md(t,nest){
   t=t.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/,'');
-  t=t.replace(/!\[\[([^\]]+)\]\]/g,(m,a)=>`*[вложение: ${esc(a)}]*`);
+  t=t.replace(/!\[[^\]]*\]\((?!https?:|data:)<?([^)>]+)>?\)/g,(m,p)=>'![['+decodeURI(p)+']]');
+  t=t.replace(/!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(m,a,b)=>nest?`*${esc(a)}*`:`<span class="emb" data-n="${esc(a.trim())}" data-w="${esc((b||'').trim())}">⏳ ${esc(a)}</span>`);
   t=t.replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g,(m,a,b)=>`<a class="wl" data-n="${esc(a.trim())}">${esc((b||a).trim())}</a>`);
   t=t.replace(/(^|\s)#([\p{L}][\p{L}\d_\/-]*)/gu,'$1<span class="tag">#$2</span>');
-  return marked.parse(t,{breaks:true,gfm:true});
-}
+  return marked.parse(t,{breaks:true,gfm:true})}
+async function blobUrl(f){
+  if(blobs.has(f.id))return blobs.get(f.id);
+  const t=await getTok(),r=await fetch(API+`files/${f.id}?alt=media&supportsAllDrives=true`,{headers:{Authorization:'Bearer '+t}});
+  if(!r.ok)throw new Error(r.status);const u=URL.createObjectURL(await r.blob());blobs.set(f.id,u);return u}
+function hydrate(root){root.querySelectorAll('.emb').forEach(async e=>{try{
+  let n=e.dataset.n.split('#')[0],f=e.dataset.id?{id:e.dataset.id,name:n}:null,x=(n.match(/\.(\w+)$/)||[])[1];
+  if(!x&&!f){n+='.md';x='md'}x=(x||'').toLowerCase();
+  f=f||await fileByName(n);if(!f)return void(e.textContent='⚠ не найдено: '+n);
+  if(x==='md'){e.className='emb tx';e.innerHTML=md(await api(`files/${f.id}?alt=media&supportsAllDrives=true`,{},true),true);return}
+  const u=await blobUrl(f),w=e.dataset.w;
+  if(/^(png|jpe?g|gif|webp|svg|bmp|avif)$/.test(x))e.innerHTML=`<img src="${u}"${w?` style="width:${+w}px"`:''}>`;
+  else if(/^(mp4|mov|m4v|webm)$/.test(x))e.innerHTML=`<video controls playsinline src="${u}"></video>`;
+  else if(/^(mp3|m4a|wav|ogg|aac)$/.test(x))e.innerHTML=`<audio controls src="${u}"></audio>`;
+  else e.innerHTML=`<a class="file" href="${u}" target="_blank" download="${esc(f.name)}">${x==='pdf'?'📄':'📎'} ${esc(f.name)}</a>`;
+}catch(x){e.textContent='⚠ '+x.message}})}
 
-/* ---------- Views ---------- */
-function setHead(title,{back=false,a1='',a2=false}={}){
-  $('#title').textContent=title;
-  $('#back').disabled=!back;
-  const b=$('#a1');b.textContent=a1;b.hidden=!a1;
-  $('#a2').hidden=!a2;
-  document.querySelectorAll('nav [data-v]').forEach(n=>n.classList.toggle('on',n.dataset.v===view));
-}
-function go(v){view=v;editing=false;render()}
-function render(){
-  if(!LS.cid||!LS.root)view='set';
-  ({files:vFiles,search:vSearch,set:vSet,note:vNote}[view])();
-}
+/* Tabs & note */
+const cur=()=>tabs[ai];
+const safeOpen=safe(openFile);
+async function openFile(f){
+  let i=tabs.findIndex(t=>t.id===f.id);
+  if(i<0){const m=isMd(f),meta=await api(`files/${f.id}?fields=id,name,modifiedTime&supportsAllDrives=true`),text=m?await api(`files/${f.id}?alt=media&supportsAllDrives=true`,{},true):'';
+    tabs.push({id:f.id,name:meta.name,mod:meta.modifiedTime,text,orig:text,kind:m?'md':'att',edit:false});i=tabs.length-1}
+  ai=i;closeD();renderAll()}
+function renderAll(){renderTabs();renderNote();if($('#dl').classList.contains('on'))renderPane()}
+function renderTabs(){
+  const b=$('#tabs');b.innerHTML='';b.hidden=!tabs.length;
+  tabs.forEach((t,i)=>{const c=document.createElement('div');c.className='tab'+(i===ai?' on':'');
+    c.innerHTML=`<span>${t.dirty?'● ':''}${esc(bn(t.name))}</span><i>×</i>`;
+    c.onclick=()=>{ai=i;renderAll()};c.querySelector('i').onclick=e=>{e.stopPropagation();closeTab(i)};b.appendChild(c)});
+  const o=b.querySelector('.on');if(o)b.scrollLeft=o.offsetLeft-20}
+function closeTab(i){
+  if(tabs[i].dirty&&!confirm('Закрыть без сохранения?'))return;
+  tabs.splice(i,1);ai=Math.min(ai>i?ai-1:ai,tabs.length-1);if(i===ai+1&&ai<0)ai=tabs.length-1;renderAll()}
+function renderNote(){
+  const t=cur(),m=$('#main');$('#menu').hidden=true;
+  $('#title').textContent=t?bn(t.name):'Vault';$('#tg').hidden=!t||t.kind!=='md';$('#mn').hidden=!t;$('#fab').hidden=!(t&&t.dirty);
+  if(!t){m.innerHTML='<div class="empty">Нет открытых заметок<br><br><button onclick="openHome()">🏠 Главная</button><button onclick="openDaily()">📅 Сегодня</button></div>';return}
+  $('#tg').textContent=t.edit?'👁':'✎';
+  if(t.edit){m.innerHTML='<textarea id="ed" spellcheck="false"></textarea>';const e=$('#ed');e.value=t.text;
+    e.oninput=()=>{t.text=e.value;const d=t.text!==t.orig;if(d!==!!t.dirty){t.dirty=d;renderTabs();$('#fab').hidden=!d}};return}
+  m.innerHTML='<article class="note"></article>';const a=m.firstChild;
+  if(t.kind==='att'){a.innerHTML=`<span class="emb" data-id="${t.id}" data-n="${esc(t.name)}"></span>`}else a.innerHTML=md(t.text);
+  hydrate(a);m.scrollTop=0;
+  a.querySelectorAll('a.wl').forEach(l=>l.onclick=()=>openByName(l.dataset.n));
+  a.querySelectorAll('a[href^="http"]').forEach(l=>l.target='_blank');
+  a.querySelectorAll('.tag').forEach(g=>g.onclick=()=>{openD('l');$('#q').value=g.textContent;runSearch()});
+  a.querySelectorAll('blockquote').forEach(b=>{const p=b.querySelector('p'),k=p&&p.innerHTML.match(/^\[!(\w+)\][+-]?\s*([^<\n]*)(<br>)?/);
+    if(k){b.className='co '+k[1].toLowerCase();p.innerHTML=`<b>${k[2]||k[1]}</b><br>`+p.innerHTML.slice(k[0].length)}})}
+async function openByName(n){
+  const f=await fileByName(n+'.md')||(await fileByName(n));
+  if(f)return safeOpen(f);
+  if(confirm('Заметки «'+n+'» нет. Создать?'))safeOpen(await mk(n+'.md',LS.root,'text/markdown','# '+n+'\n\n'))}
+const openHome=safe(async()=>{const f=await byPath(LS.home||HOME,false,true);if(f)await openFile(f);else{toast('Homepage не найдена, проверь путь в настройках');openD('l')}});
+const openDaily=safe(async()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');
+  await openFile(await byPath(`00 Files/📅 Daily/${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.md`,true,true));kids.clear()});
+$('#tg').onclick=()=>{const t=cur();t.edit=!t.edit;renderNote()};
+$('#fab').onclick=safe(async()=>{
+  const t=cur(),m=await api(`files/${t.id}?fields=modifiedTime&supportsAllDrives=true`);
+  if(m.modifiedTime!==t.mod&&!confirm('Файл изменили на другом устройстве. Перезаписать?'))return;
+  const r=await api(UP+`/${t.id}?uploadType=media&fields=modifiedTime&supportsAllDrives=true`,{method:'PATCH',headers:{'Content-Type':'text/markdown; charset=UTF-8'},body:t.text});
+  t.mod=r.modifiedTime;t.orig=t.text;t.dirty=false;$('#fab').hidden=true;renderTabs();toast('Сохранено')});
 
-async function vFiles(){
-  const here=stack[stack.length-1];
-  setHead(here.name,{back:stack.length>1});
-  const m=$('#main');m.innerHTML='<div class="empty">Загрузка…</div>';
-  try{
-    const items=(await ls(`'${here.id}' in parents and trashed=false`)).filter(f=>f.mimeType===FOLDER||isMd(f));
-    const crumb=stack.map(s=>s.name).join(' / ');
-    m.innerHTML=`<div class="crumb">${esc(crumb)}</div>`+(items.length?'':'<div class="empty">Пусто. Нажми «Новая», чтобы создать заметку.</div>');
-    items.forEach(f=>{
-      const d=f.mimeType===FOLDER,b=document.createElement('button');
-      b.className='row'+(d?' d':'');
-      b.innerHTML=`<span class="i">${d?'▸':'◦'}</span><span class="n">${esc(d?f.name:f.name.replace(/\.md$/i,''))}</span>`+(d?'':`<small>${new Date(f.modifiedTime).toLocaleDateString('ru')}</small>`);
-      b.onclick=()=>d?(stack.push({id:f.id,name:f.name}),LS.stack=JSON.stringify(stack),vFiles()):openNote(f);
-      m.appendChild(b);
-    });
-  }catch(e){m.innerHTML=`<div class="empty">Ошибка: ${esc(e.message)}</div>`}
-}
+/* Note menu */
+$('#mn').onclick=e=>{e.stopPropagation();const M=$('#menu'),t=cur();if(!M.hidden)return M.hidden=true;
+  const isB=bm().some(b=>b.id===t.id);
+  const it=[[isB?'☆ Убрать из закладок':'★ В закладки',()=>{LS.bm=JSON.stringify(isB?bm().filter(b=>b.id!==t.id):[...bm(),{id:t.id,name:t.name}]);toast(isB?'Убрано':'Добавлено')}],
+   ['✎ Переименовать',async()=>{const n=prompt('Новое имя',bn(t.name));if(!n)return;const nn=t.kind==='md'?n.replace(/\.md$/i,'')+'.md':n;await api(`files/${t.id}?supportsAllDrives=true`,J('PATCH',{name:nn}));t.name=nn;kids.clear();renderAll()}],
+   ['⇄ Переместить',()=>moveTo(t)],
+   ['⧉ Копировать путь',async()=>{const p=await pathOf(t.id);try{await navigator.clipboard.writeText(p);toast('Путь скопирован')}catch{prompt('Путь',p)}}],
+   ['↗ Поделиться ссылкой',async()=>{const m=await api(`files/${t.id}?fields=webViewLink&supportsAllDrives=true`);navigator.share?navigator.share({title:t.name,url:m.webViewLink}):prompt('Ссылка',m.webViewLink)}],
+   ...(t.kind==='md'?[['≡ Поделиться текстом',()=>navigator.share?navigator.share({title:t.name,text:t.text}):toast('Недоступно')]]:[]),
+   ['🗑 Удалить',async()=>{if(!confirm('Удалить «'+t.name+'» в корзину Drive?'))return;await api(`files/${t.id}?supportsAllDrives=true`,J('PATCH',{trashed:true}));t.dirty=false;kids.clear();closeTab(ai)}]];
+  M.innerHTML='';it.forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=safe(async()=>{M.hidden=true;await f()});M.appendChild(b)});M.hidden=false};
+document.addEventListener('click',e=>{if(!e.target.closest('#menu'))$('#menu').hidden=true});
+function moveTo(t){const st=[{id:LS.root,name:LS.rootName||'/'}],M=$('#modal');M.hidden=false;
+  const draw=safe(async()=>{const c=st.at(-1),fs=await ls(`'${c.id}' in parents and mimeType='${FOLDER}' and trashed=false`);
+    M.innerHTML=`<div class="sheet"><h3>Переместить в: ${esc(st.map(s=>s.name).join(' / '))}</h3><div class="lst"></div><div class="bt"><button class="x">Отмена</button>${st.length>1?'<button class="u">‹ Вверх</button>':''}<button class="ok">Сюда</button></div></div>`;
+    const L=M.querySelector('.lst');fs.filter(f=>!f.name.startsWith('.')).forEach(f=>{const b=document.createElement('button');b.className='row d';b.innerHTML=`<span class="i">▸</span><span class="n">${esc(f.name)}</span>`;b.onclick=()=>{st.push(f);draw()};L.appendChild(b)});
+    M.querySelector('.x').onclick=()=>M.hidden=true;const u=M.querySelector('.u');if(u)u.onclick=()=>{st.pop();draw()};
+    M.querySelector('.ok').onclick=safe(async()=>{const o=await api(`files/${t.id}?fields=parents&supportsAllDrives=true`);
+      await api(`files/${t.id}?addParents=${c.id}&removeParents=${(o.parents||[]).join(',')}&supportsAllDrives=true`,J('PATCH',{}));M.hidden=true;kids.clear();renderAll();toast('Перемещено')})});
+  draw()}
 
-function vSearch(){
-  setHead('Поиск');
-  $('#main').innerHTML='<div class="srch"><input id="qi" type="search" placeholder="Название или текст заметки" enterkeyhint="search"></div><div id="res"></div>';
-  const i=$('#qi');i.focus();
-  i.onkeydown=async e=>{
-    if(e.key!=='Enter'||!i.value.trim())return;i.blur();
-    const s=q1(i.value.trim()),r=$('#res');r.innerHTML='<div class="empty">Ищу…</div>';
-    try{
-      const res=(await ls(`(name contains '${s}' or fullText contains '${s}') and trashed=false and mimeType!='${FOLDER}'`)).filter(isMd);
-      r.innerHTML=res.length?'':'<div class="empty">Ничего не найдено</div>';
-      res.forEach(f=>{const b=document.createElement('button');b.className='row';b.innerHTML=`<span class="i">◦</span><span class="n">${esc(f.name.replace(/\.md$/i,''))}</span>`;b.onclick=()=>openNote(f);r.appendChild(b)});
-    }catch(e){r.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
-  };
-}
+/* Left drawer */
+const PANES={files:['▤','Файлы'],bm:['★','Закладки'],out:['≣','Структура'],bl:['↙','Входящие'],ol:['↗','Исходящие']};
+$('#seg').innerHTML=Object.entries(PANES).map(([k,v])=>`<button data-p="${k}" title="${v[1]}">${v[0]}</button>`).join('');
+$('#seg').onclick=e=>{const p=e.target.dataset.p;if(p){pane=p;LS.pane=p;$('#q').value='';renderPane()}};
+const mkRow=(box,ic,txt,fn,cls='',pad=14)=>{const b=document.createElement('button');b.className='row '+cls;b.style.paddingLeft=pad+'px';b.innerHTML=`<span class="i">${ic}</span><span class="n">${esc(txt)}</span>`;b.onclick=fn;box.appendChild(b);return b};
+const hint=(box,t)=>box.insertAdjacentHTML('beforeend',`<div class="ph">${esc(t)}</div>`);
+async function kidsOf(id){if(!kids.has(id))kids.set(id,(await ls(`'${id}' in parents and trashed=false`)).filter(f=>!f.name.startsWith('.')&&(f.mimeType===FOLDER||!f.mimeType.startsWith('application/vnd.google-apps'))));return kids.get(id)}
+async function tree(id,box,d){for(const f of await kidsOf(id)){const fo=f.mimeType===FOLDER,o=openF.has(f.id);
+  mkRow(box,fo?(o?'▾':'▸'):(isMd(f)?'◦':'▫'),f.name,safe(async()=>{if(fo){o?openF.delete(f.id):openF.add(f.id);LS.open=JSON.stringify([...openF]);renderPane()}else await openFile(f)}),(fo?'d ':'')+(cur()&&cur().id===f.id?'on':''),12+d*16);
+  if(fo&&o)await tree(f.id,box,d+1)}}
+const renderPane=safe(async()=>{
+  document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.p===pane));
+  const P=$('#pane'),t=cur();P.innerHTML='';if(!LS.root)return hint(P,'Сначала заполни настройки (⚙ справа)');
+  if(pane==='files'){hint(P,'Загрузка…');const box=document.createElement('div');await tree(LS.root,box,0);P.innerHTML='';P.appendChild(box);
+    mkRow(P,'↻','Обновить',()=>{kids.clear();renderPane()});return}
+  if(pane==='bm'){const b=bm();if(!b.length)hint(P,'Закладок нет. Добавь через меню ⋯ в заметке');b.forEach(x=>mkRow(P,'★',bn(x.name),()=>safeOpen(x)));return}
+  if(!t||t.kind!=='md')return hint(P,'Открой заметку');
+  if(pane==='out'){let fence=0,n=0;t.text.split('\n').forEach(l=>{if(/^```/.test(l))fence^=1;const m=!fence&&l.match(/^(#{1,6})\s+(.+)/);
+    if(m){const i=n++;mkRow(P,'#',m[2],()=>{t.edit=false;renderNote();closeD();const h=$('#main').querySelectorAll('h1,h2,h3,h4,h5,h6')[i];h&&h.scrollIntoView()},'',14+(m[1].length-1)*14)}});if(!n)hint(P,'Заголовков нет');return}
+  if(pane==='ol'){const l=links(t.text);if(!l.length)hint(P,'Исходящих ссылок нет');l.forEach(n=>mkRow(P,'↗',n,()=>{closeD();openByName(n)}));return}
+  if(pane==='bl'){hint(P,'Ищу…');const base=bn(t.name).toLowerCase();
+    const rs=(await ls(`fullText contains '${q1(bn(t.name))}' and trashed=false`)).filter(f=>isMd(f)&&f.id!==t.id).slice(0,25);
+    const hit=(await Promise.all(rs.map(async f=>{try{return links(await api(`files/${f.id}?alt=media&supportsAllDrives=true`,{},true)).some(l=>l.toLowerCase()===base)?f:0}catch{return 0}}))).filter(Boolean);
+    P.innerHTML='';if(!hit.length)hint(P,'Входящих ссылок нет');hit.forEach(f=>mkRow(P,'↙',bn(f.name),()=>safeOpen(f)))}});
+const runSearch=safe(async()=>{const v=$('#q').value.trim();if(!v)return renderPane();
+  const P=$('#pane'),s=q1(v.replace(/^#/,''));P.innerHTML='';hint(P,'Ищу…');
+  const rs=(await ls(`(name contains '${s}' or fullText contains '${s}') and trashed=false and mimeType!='${FOLDER}'`)).filter(isMd);
+  P.innerHTML='';if(!rs.length)hint(P,'Ничего не найдено');rs.forEach(f=>mkRow(P,'◦',bn(f.name),()=>safeOpen(f)))});
+let qh;$('#q').oninput=()=>{clearTimeout(qh);qh=setTimeout(runSearch,500)};
+$('#bh').onclick=openHome;$('#bd').onclick=openDaily;
+$('#bn').onclick=safe(async()=>{let n=prompt('Название новой заметки');if(!n)return;n=n.trim().replace(/\.md$/i,'');
+  const f=await mk(n+'.md',LS.root,'text/markdown','# '+n+'\n\n');kids.clear();await openFile(f);cur().edit=true;renderNote()});
 
-function vSet(){
-  setHead('Настройки');
-  $('#main').innerHTML=`<div class="form">
-    <label>OAuth Client ID</label><input id="cid" value="${esc(LS.cid||'')}" placeholder="123…apps.googleusercontent.com" autocapitalize="off" autocorrect="off">
-    <label>Папка хранилища (название или ID из ссылки Drive)</label><input id="root" value="${esc(LS.rootName||'')}" placeholder="Obsidian" autocapitalize="off" autocorrect="off">
-    <p>ID — это последняя часть ссылки на папку: drive.google.com/drive/folders/<b>ID</b></p>
-    <button class="btn" id="sv">Сохранить и открыть</button>
-    <button class="btn g" id="lo">Выйти из аккаунта</button></div>`;
-  $('#sv').onclick=async()=>{
-    let r=$('#root').value.trim();const cid=$('#cid').value.trim();
-    const um=r.match(/folders\/([\w-]+)/)||r.match(/[?&]id=([\w-]+)/);if(um)r=um[1];
-    if(!cid||!r)return toast('Заполни оба поля');
-    LS.cid=cid;tc=null;
-    try{
-      let f;
-      if(/^[\w-]{25,}$/.test(r))f=await api(`files/${r}?fields=id,name&supportsAllDrives=true`);
-      else{f=(await ls(`name='${q1(r)}' and mimeType='${FOLDER}' and trashed=false`))[0];if(!f)throw new Error('Папка «'+r+'» не найдена')}
-      LS.root=f.id;LS.rootName=f.name;stack=[{id:f.id,name:f.name}];LS.stack=JSON.stringify(stack);go('files');
-    }catch(e){toast(e.message)}
-  };
-  $('#lo').onclick=()=>{if(tok&&window.google)google.accounts.oauth2.revoke(tok);tok=null;exp=0;delete LS.tok;delete LS.exp;toast('Вы вышли')};
-}
+/* Right drawer: settings */
+function drawSet(){$('#set').innerHTML=`<label>OAuth Client ID</label><input id="cid" value="${esc(LS.cid||'')}" autocapitalize="off" autocorrect="off">
+ <label>Папка хранилища (название, ID или ссылка)</label><input id="root" value="${esc(LS.rootName||'')}" autocapitalize="off" autocorrect="off">
+ <label>Главная страница (путь от папки хранилища)</label><input id="home" value="${esc(LS.home||HOME)}">
+ <label>Размер текста</label><input type="range" id="fs" min="14" max="24" value="${LS.fs||17}">
+ <button class="btn" id="sv">Сохранить и открыть</button><button class="btn g" id="lo">Выйти из аккаунта</button>`;
+ $('#fs').oninput=e=>{LS.fs=e.target.value;document.documentElement.style.setProperty('--fs',e.target.value+'px')};
+ $('#sv').onclick=safe(async()=>{let r=$('#root').value.trim();const cid=$('#cid').value.trim(),um=r.match(/folders\/([\w-]+)/)||r.match(/[?&]id=([\w-]+)/);if(um)r=um[1];
+  if(!cid||!r)return toast('Заполни Client ID и папку');LS.cid=cid;tc=null;LS.home=$('#home').value.trim()||HOME;
+  let f;if(/^[\w-]{25,}$/.test(r))f=await api(`files/${r}?fields=id,name&supportsAllDrives=true`);
+  else{f=(await ls(`name='${q1(r)}' and mimeType='${FOLDER}' and trashed=false`))[0];if(!f)throw new Error('Папка «'+r+'» не найдена')}
+  LS.root=f.id;LS.rootName=f.name;tabs=[];ai=-1;kids.clear();closeD();renderAll();openHome()});
+ $('#lo').onclick=()=>{if(tok&&window.google)google.accounts.oauth2.revoke(tok);tok=null;exp=0;delete LS.tok;delete LS.exp;toast('Вы вышли')}}
 
-async function openNote(f){
-  view='note';editing=false;setHead(f.name.replace(/\.md$/i,''),{back:true});
-  $('#main').innerHTML='<div class="empty">Загрузка…</div>';
-  try{
-    const [meta,text]=await Promise.all([api(`files/${f.id}?fields=id,name,modifiedTime&supportsAllDrives=true`),api(`files/${f.id}?alt=media&supportsAllDrives=true`,{},true)]);
-    cur={id:f.id,name:meta.name,mod:meta.modifiedTime,text};vNote();
-  }catch(e){$('#main').innerHTML=`<div class="empty">Ошибка: ${esc(e.message)}</div>`}
-}
-function vNote(){
-  if(!cur)return go('files');
-  setHead(cur.name.replace(/\.md$/i,''),{back:true,a1:editing?'Читать':'Правка',a2:editing});
-  const m=$('#main');
-  if(editing){m.innerHTML='<textarea id="ed" spellcheck="false"></textarea>';$('#ed').value=cur.text;return}
-  m.innerHTML=`<article class="note">${md(cur.text)}</article>`;m.scrollTop=0;
-  m.querySelectorAll('a.wl').forEach(a=>a.onclick=async()=>{
-    const n=a.dataset.n;
-    try{
-      const f=(await ls(`name='${q1(n)}.md' and trashed=false`))[0]||(await ls(`name='${q1(n)}' and trashed=false`)).filter(isMd)[0];
-      f?openNote(f):toast('Заметка «'+n+'» не найдена');
-    }catch(e){toast(e.message)}
-  });
-  m.querySelectorAll('a[href^="http"]').forEach(a=>a.target='_blank');
-}
+/* Drawers & gestures */
+function openD(s){closeD();if(s==='l')renderPane();else drawSet();$(s==='l'?'#dl':'#dr').classList.add('on');$('#scrim').classList.add('on')}
+function closeD(){document.querySelectorAll('.dr').forEach(d=>d.classList.remove('on'));$('#scrim').classList.remove('on')}
+$('#bl').onclick=()=>openD('l');$('#br').onclick=()=>openD('r');$('#scrim').onclick=closeD;
+let sx,sy;document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)/1.5)return;
+  const L=$('#dl').classList.contains('on'),R=$('#dr').classList.contains('on');
+  if(dx>0){if(R)closeD();else if(!L&&sx<30)openD('l')}else{if(L)closeD();else if(!R&&sx>innerWidth-30)openD('r')}},{passive:true});
 
-/* ---------- Actions ---------- */
-$('#a1').onclick=()=>{
-  if(editing&&$('#ed').value!==cur.text&&!confirm('Выйти без сохранения?'))return;
-  editing=!editing;vNote();
-};
-$('#a2').onclick=async()=>{
-  const v=$('#ed').value;
-  try{
-    const m=await api(`files/${cur.id}?fields=modifiedTime&supportsAllDrives=true`);
-    if(m.modifiedTime!==cur.mod&&!confirm('Файл изменили на другом устройстве. Перезаписать?'))return;
-    const r=await api(`https://www.googleapis.com/upload/drive/v3/files/${cur.id}?uploadType=media&fields=modifiedTime&supportsAllDrives=true`,{method:'PATCH',headers:{'Content-Type':'text/markdown; charset=UTF-8'},body:v});
-    cur.mod=r.modifiedTime;cur.text=v;toast('Сохранено');
-  }catch(e){toast(e.message)}
-};
-$('#back').onclick=()=>{
-  if(view==='note'){
-    if(editing&&$('#ed').value!==cur.text&&!confirm('Выйти без сохранения?'))return;
-    return go('files');
-  }
-  if(stack.length>1){stack.pop();LS.stack=JSON.stringify(stack);vFiles()}
-};
-$('#new').onclick=async()=>{
-  if(!LS.root)return go('set');
-  let n=prompt('Название новой заметки');if(!n)return;
-  n=n.trim().replace(/\.md$/i,'');
-  const parent=stack[stack.length-1].id,b='b'+Date.now();
-  const body=`--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({name:n+'.md',parents:[parent],mimeType:'text/markdown'})}\r\n--${b}\r\nContent-Type: text/markdown\r\n\r\n# ${n}\n\n\r\n--${b}--`;
-  try{
-    const f=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name&supportsAllDrives=true',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});
-    await openNote(f);editing=true;vNote();
-  }catch(e){toast(e.message)}
-};
-document.querySelectorAll('nav [data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
-render();
-</script>
-</body>
-</html>
+/* Start */
+renderAll();
+if(!LS.cid||!LS.root)openD('r');else openHome();
+</script></body></html>
