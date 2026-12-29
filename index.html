@@ -188,7 +188,8 @@ function vSet(){
     <button class="btn" id="sv">Сохранить и открыть</button>
     <button class="btn g" id="lo">Выйти из аккаунта</button></div>`;
   $('#sv').onclick=async()=>{
-    const cid=$('#cid').value.trim(),r=$('#root').value.trim();
+    let r=$('#root').value.trim();const cid=$('#cid').value.trim();
+    const um=r.match(/folders\/([\w-]+)/)||r.match(/[?&]id=([\w-]+)/);if(um)r=um[1];
     if(!cid||!r)return toast('Заполни оба поля');
     LS.cid=cid;tc=null;
     try{
