@@ -82,7 +82,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const q1=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'"),isMd=f=>/\.md$/i.test(f.name),bn=n=>n.replace(/\.md$/i,'');
 const J=(m,b)=>({method:m,headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
 let tok=LS.tok||null,exp=+LS.exp||0,tc,waiters=[],tabs=[],ai=-1,pane=LS.pane||'files';
-const openF=new Set(JSON.parse(LS.open||'[]')),kids=new Map(),blobs=new Map(),bm=()=>JSON.parse(LS.bm||'[]');
+const openF=new Set(JSON.parse(LS.open||'[]')),kids=new Map(),blobs=new Map();let curDir=null,BM=null;
 document.documentElement.style.setProperty('--fs',(LS.fs||17)+'px');
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2800)}
 const safe=fn=>async(...a)=>{try{return await fn(...a)}catch(e){toast(e.message)}};
@@ -100,25 +100,25 @@ async function api(p,o={},raw){
   if(r.status===401){tok=null;exp=0;return api(p,o,raw)}
   if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,120));
   return raw?r.text():r.json()}
-async function ls(q){const u=new URLSearchParams({q,fields:'files(id,name,mimeType,modifiedTime)',pageSize:200,orderBy:'folder,name',supportsAllDrives:true,includeItemsFromAllDrives:true});return (await api('files?'+u)).files}
+async function ls(q){let out=[],pt='';for(let i=0;i<10;i++){const u=new URLSearchParams({q,fields:'nextPageToken,files(id,name,mimeType,modifiedTime,createdTime)',pageSize:200,supportsAllDrives:true,includeItemsFromAllDrives:true});if(pt)u.set('pageToken',pt);const r=await api('files?'+u);out=out.concat(r.files);pt=r.nextPageToken;if(!pt)break}return out}
 const child=async(p,n)=>(await ls(`'${p}' in parents and name='${q1(n)}' and trashed=false`))[0];
 async function mk(name,parent,mime,content=''){
   if(mime===FOLDER)return api('files?fields=id,name,mimeType,modifiedTime&supportsAllDrives=true',J('POST',{name,parents:[parent],mimeType:FOLDER}));
   const b='b'+Date.now();
   return api(UP+'?uploadType=multipart&fields=id,name,mimeType,modifiedTime&supportsAllDrives=true',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
     body:`--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({name,parents:[parent],mimeType:mime})}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n${content}\r\n--${b}--`})}
-async function byPath(p,create,file){
+async function byPath(p,create,file,ids){
   let id=LS.root,f=null;const s=p.split('/').filter(Boolean);
   for(let i=0;i<s.length;i++){const last=file&&i===s.length-1;
     f=await child(id,s[i]);if(!f&&last)f=await child(id,s[i]+'.md');
     if(!f){if(!create)return null;const n=last&&!/\.md$/.test(s[i])?s[i]+'.md':s[i];f=await mk(n,id,last?'text/markdown':FOLDER,last?'# '+bn(n)+'\n\n':'')}
-    id=f.id}
+    id=f.id;ids&&ids.push(id)}
   return f}
 async function pathOf(id){const a=[];while(id&&id!==LS.root){const m=await api(`files/${id}?fields=name,parents&supportsAllDrives=true`);a.unshift(m.name);id=(m.parents||[])[0]}return a.join('/')}
 const fileByName=async n=>(await ls(`name='${q1(n.split('/').pop())}' and trashed=false`))[0];
 
 /* Markdown */
-const links=t=>[...new Set([...t.matchAll(/(?<!!)\[\[([^\]|#]+)/g)].map(m=>m[1].trim()))];
+const links=t=>[...new Set([...t.matchAll(/(?<!!)\[\[([^\]|#\\]+)/g)].map(m=>m[1].trim()))];
 function md(t,nest){
   t=t.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/,'');
   t=t.replace(/!\[[^\]]*\]\((?!https?:|data:)<?([^)>]+)>?\)/g,(m,p)=>'![['+decodeURI(p)+']]');
@@ -175,10 +175,11 @@ function renderNote(){
   a.querySelectorAll('.tag').forEach(g=>g.onclick=()=>{openD('l');$('#q').value=g.textContent;runSearch()});
   a.querySelectorAll('blockquote').forEach(b=>{const p=b.querySelector('p'),k=p&&p.innerHTML.match(/^\[!(\w+)\][+-]?\s*([^<\n]*)(<br>)?/);
     if(k){b.className='co '+k[1].toLowerCase();p.innerHTML=`<b>${k[2]||k[1]}</b><br>`+p.innerHTML.slice(k[0].length)}})}
-async function openByName(n){
+async function openByName0(n){
   const f=await fileByName(n+'.md')||(await fileByName(n));
   if(f)return safeOpen(f);
   if(confirm('Заметки «'+n+'» нет. Создать?'))safeOpen(await mk(n+'.md',LS.root,'text/markdown','# '+n+'\n\n'))}
+const openByName=safe(openByName0);
 const openHome=safe(async()=>{const f=await byPath(LS.home||HOME,false,true);if(f)await openFile(f);else{toast('Homepage не найдена, проверь путь в настройках');openD('l')}});
 const openDaily=safe(async()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');
   await openFile(await byPath(`00 Files/📅 Daily/${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.md`,true,true));kids.clear()});
@@ -191,8 +192,7 @@ $('#fab').onclick=safe(async()=>{
 
 /* Note menu */
 $('#mn').onclick=e=>{e.stopPropagation();const M=$('#menu'),t=cur();if(!M.hidden)return M.hidden=true;
-  const isB=bm().some(b=>b.id===t.id);
-  const it=[[isB?'☆ Убрать из закладок':'★ В закладки',()=>{LS.bm=JSON.stringify(isB?bm().filter(b=>b.id!==t.id):[...bm(),{id:t.id,name:t.name}]);toast(isB?'Убрано':'Добавлено')}],
+  const it=[['★ Закладка: добавить / убрать',async()=>{const p=await pathOf(t.id),B=await bmLoad(true),has=bmFind(B.data.items,p);B.data.items=has?bmDel(B.data.items,p):[...B.data.items,{type:'file',ctime:Date.now(),path:p}];await bmSave();toast(has?'Убрано из закладок':'Добавлено в закладки')}],
    ['✎ Переименовать',async()=>{const n=prompt('Новое имя',bn(t.name));if(!n)return;const nn=t.kind==='md'?n.replace(/\.md$/i,'')+'.md':n;await api(`files/${t.id}?supportsAllDrives=true`,J('PATCH',{name:nn}));t.name=nn;kids.clear();renderAll()}],
    ['⇄ Переместить',()=>moveTo(t)],
    ['⧉ Копировать путь',async()=>{const p=await pathOf(t.id);try{await navigator.clipboard.writeText(p);toast('Путь скопирован')}catch{prompt('Путь',p)}}],
@@ -201,14 +201,34 @@ $('#mn').onclick=e=>{e.stopPropagation();const M=$('#menu'),t=cur();if(!M.hidden
    ['🗑 Удалить',async()=>{if(!confirm('Удалить «'+t.name+'» в корзину Drive?'))return;await api(`files/${t.id}?supportsAllDrives=true`,J('PATCH',{trashed:true}));t.dirty=false;kids.clear();closeTab(ai)}]];
   M.innerHTML='';it.forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=safe(async()=>{M.hidden=true;await f()});M.appendChild(b)});M.hidden=false};
 document.addEventListener('click',e=>{if(!e.target.closest('#menu'))$('#menu').hidden=true});
-function moveTo(t){const st=[{id:LS.root,name:LS.rootName||'/'}],M=$('#modal');M.hidden=false;
+const names=new Map(),nc=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});
+const SORTS=[['По имени (А→Я)',nc],['По имени (Я→А)',(a,b)=>nc(b,a)],['По изменению: новые → старые',(a,b)=>b.modifiedTime.localeCompare(a.modifiedTime)],['По изменению: старые → новые',(a,b)=>a.modifiedTime.localeCompare(b.modifiedTime)],['По созданию: новые → старые',(a,b)=>b.createdTime.localeCompare(a.createdTime)],['По созданию: старые → новые',(a,b)=>a.createdTime.localeCompare(b.createdTime)]];
+const sorted=a=>{const f=SORTS[+LS.sort||0][1];return [...a].sort((x,y)=>(y.mimeType===FOLDER)-(x.mimeType===FOLDER)||f(x,y))};
+function sheet(title,items){const M=$('#modal');M.hidden=false;M.innerHTML=`<div class="sheet"><h3>${esc(title)}</h3><div class="lst"></div><div class="bt"><button class="x">Отмена</button></div></div>`;
+  const L=M.querySelector('.lst');items.forEach(([l,f])=>{const b=document.createElement('button');b.className='row';b.style.padding='14px 16px';b.innerHTML=`<span class="n">${esc(l)}</span>`;b.onclick=safe(async()=>{M.hidden=true;await f()});L.appendChild(b)});M.querySelector('.x').onclick=()=>M.hidden=true}
+const openSort=()=>sheet('Сортировка файлов',SORTS.map(([l],i)=>[((+LS.sort||0)===i?'✓ ':'')+l,()=>{LS.sort=i;renderPane()}]));
+function pickFolder(title){return new Promise(res=>{const st=[{id:LS.root,name:LS.rootName||'/'}],M=$('#modal');M.hidden=false;const done=v=>{M.hidden=true;res(v)};
   const draw=safe(async()=>{const c=st.at(-1),fs=await ls(`'${c.id}' in parents and mimeType='${FOLDER}' and trashed=false`);
-    M.innerHTML=`<div class="sheet"><h3>Переместить в: ${esc(st.map(s=>s.name).join(' / '))}</h3><div class="lst"></div><div class="bt"><button class="x">Отмена</button>${st.length>1?'<button class="u">‹ Вверх</button>':''}<button class="ok">Сюда</button></div></div>`;
-    const L=M.querySelector('.lst');fs.filter(f=>!f.name.startsWith('.')).forEach(f=>{const b=document.createElement('button');b.className='row d';b.innerHTML=`<span class="i">▸</span><span class="n">${esc(f.name)}</span>`;b.onclick=()=>{st.push(f);draw()};L.appendChild(b)});
-    M.querySelector('.x').onclick=()=>M.hidden=true;const u=M.querySelector('.u');if(u)u.onclick=()=>{st.pop();draw()};
-    M.querySelector('.ok').onclick=safe(async()=>{const o=await api(`files/${t.id}?fields=parents&supportsAllDrives=true`);
-      await api(`files/${t.id}?addParents=${c.id}&removeParents=${(o.parents||[]).join(',')}&supportsAllDrives=true`,J('PATCH',{}));M.hidden=true;kids.clear();renderAll();toast('Перемещено')})});
-  draw()}
+    M.innerHTML=`<div class="sheet"><h3>${esc(title)}: ${esc(st.map(s=>s.name).join(' / '))}</h3><div class="lst"></div><div class="bt"><button class="x">Отмена</button>${st.length>1?'<button class="u">‹ Вверх</button>':''}<button class="ok">Сюда</button></div></div>`;
+    const L=M.querySelector('.lst');sorted(fs.filter(f=>!f.name.startsWith('.'))).forEach(f=>{const b=document.createElement('button');b.className='row d';b.innerHTML=`<span class="i">▸</span><span class="n">${esc(f.name)}</span>`;b.onclick=()=>{st.push(f);draw()};L.appendChild(b)});
+    M.querySelector('.x').onclick=()=>done(null);const u=M.querySelector('.u');if(u)u.onclick=()=>{st.pop();draw()};M.querySelector('.ok').onclick=()=>done(c)});
+  draw()})}
+const moveTo=async t=>{const c=await pickFolder('Переместить в');if(!c)return;const o=await api(`files/${t.id}?fields=parents&supportsAllDrives=true`);
+  await api(`files/${t.id}?addParents=${c.id}&removeParents=${(o.parents||[]).join(',')}&supportsAllDrives=true`,J('PATCH',{}));kids.clear();renderAll();toast('Перемещено')};
+/* Obsidian bookmarks (.obsidian/bookmarks.json) */
+async function bmLoad(force){if(BM&&!force)return BM;const f=await byPath('.obsidian/bookmarks.json',false,false);if(!f)return BM={id:null,data:{items:[]}};
+  let d;try{d=JSON.parse(await api(`files/${f.id}?alt=media&supportsAllDrives=true`,{},true))}catch{d={}}d.items=d.items||[];return BM={id:f.id,data:d}}
+const bmFind=(a,p)=>a.some(i=>i.path===p||(i.items&&bmFind(i.items,p)));
+const bmDel=(a,p)=>a.filter(i=>i.path!==p).map(i=>i.items?{...i,items:bmDel(i.items,p)}:i);
+async function bmSave(){const t=JSON.stringify(BM.data,null,2);
+  if(BM.id)await api(UP+`/${BM.id}?uploadType=media&supportsAllDrives=true`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:t});
+  else{const o=await byPath('.obsidian',true,false);BM.id=(await mk('bookmarks.json',o.id,'application/json',t)).id}}
+const openBm=safe(async i=>{
+  if(i.type==='folder'){const ids=[];if(!await byPath(i.path,false,false,ids))return toast('Папка не найдена');ids.forEach(x=>openF.add(x));LS.open=JSON.stringify([...openF]);pane='files';renderPane();return}
+  const f=await byPath(i.path,false,false)||await fileByName(i.path);if(!f)return toast('Не найден: '+i.path);await openFile(f)});
+const mkIn=async(d,kind)=>{let n=prompt(kind==='note'?'Название заметки':'Название папки');if(!n)return;n=n.trim().replace(/\.md$/i,'');
+  if(kind==='folder'){const f=await mk(n,d,FOLDER);openF.add(d);LS.open=JSON.stringify([...openF]);kids.clear();pane='files';openD('l');toast('Папка создана');return}
+  const f=await mk(n+'.md',d,'text/markdown','# '+n+'\n\n');kids.clear();await openFile(f);cur().edit=true;renderNote()};
 
 /* Left drawer */
 const PANES={files:['▤','Файлы'],bm:['★','Закладки'],out:['≣','Структура'],bl:['↙','Входящие'],ol:['↗','Исходящие']};
@@ -216,32 +236,37 @@ $('#seg').innerHTML=Object.entries(PANES).map(([k,v])=>`<button data-p="${k}" ti
 $('#seg').onclick=e=>{const p=e.target.dataset.p;if(p){pane=p;LS.pane=p;$('#q').value='';renderPane()}};
 const mkRow=(box,ic,txt,fn,cls='',pad=14)=>{const b=document.createElement('button');b.className='row '+cls;b.style.paddingLeft=pad+'px';b.innerHTML=`<span class="i">${ic}</span><span class="n">${esc(txt)}</span>`;b.onclick=fn;box.appendChild(b);return b};
 const hint=(box,t)=>box.insertAdjacentHTML('beforeend',`<div class="ph">${esc(t)}</div>`);
-async function kidsOf(id){if(!kids.has(id))kids.set(id,(await ls(`'${id}' in parents and trashed=false`)).filter(f=>!f.name.startsWith('.')&&(f.mimeType===FOLDER||!f.mimeType.startsWith('application/vnd.google-apps'))));return kids.get(id)}
+async function kidsOf(id){if(!kids.has(id)){const k=(await ls(`'${id}' in parents and trashed=false`)).filter(f=>!f.name.startsWith('.')&&(f.mimeType===FOLDER||!f.mimeType.startsWith('application/vnd.google-apps')));k.forEach(f=>f.mimeType===FOLDER&&names.set(f.id,f.name));kids.set(id,k)}return sorted(kids.get(id))}
 async function tree(id,box,d){for(const f of await kidsOf(id)){const fo=f.mimeType===FOLDER,o=openF.has(f.id);
-  mkRow(box,fo?(o?'▾':'▸'):(isMd(f)?'◦':'▫'),f.name,safe(async()=>{if(fo){o?openF.delete(f.id):openF.add(f.id);LS.open=JSON.stringify([...openF]);renderPane()}else await openFile(f)}),(fo?'d ':'')+(cur()&&cur().id===f.id?'on':''),12+d*16);
+  mkRow(box,fo?(o?'▾':'▸'):(isMd(f)?'◦':'▫'),f.name,safe(async()=>{curDir=fo?f.id:id;if(fo){o?openF.delete(f.id):openF.add(f.id);LS.open=JSON.stringify([...openF]);renderPane()}else await openFile(f)}),(fo?'d ':'')+(cur()&&cur().id===f.id?'on':''),12+d*16);
   if(fo&&o)await tree(f.id,box,d+1)}}
-const renderPane=safe(async()=>{
+const renderPane=async()=>{try{
   document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.p===pane));
   const P=$('#pane'),t=cur();P.innerHTML='';if(!LS.root)return hint(P,'Сначала заполни настройки (⚙ справа)');
-  if(pane==='files'){hint(P,'Загрузка…');const box=document.createElement('div');await tree(LS.root,box,0);P.innerHTML='';P.appendChild(box);
-    mkRow(P,'↻','Обновить',()=>{kids.clear();renderPane()});return}
-  if(pane==='bm'){const b=bm();if(!b.length)hint(P,'Закладок нет. Добавь через меню ⋯ в заметке');b.forEach(x=>mkRow(P,'★',bn(x.name),()=>safeOpen(x)));return}
+  if(pane==='files'){hint(P,'Загрузка…');const box=document.createElement('div');await tree(LS.root,box,0);P.innerHTML='';
+    mkRow(P,'⇅','Сортировка: '+SORTS[+LS.sort||0][0],openSort);mkRow(P,'↻','Обновить',()=>{kids.clear();renderPane()});P.appendChild(box);return}
+  if(pane==='bm'){hint(P,'Загрузка…');const B=await bmLoad(true);P.innerHTML='';
+    const draw=(a,d)=>a.forEach(i=>{const pad=14+d*14;
+      if(i.type==='group'){mkRow(P,'▾',i.title||'Группа',()=>{},'d',pad);draw(i.items||[],d+1)}
+      else if(i.type==='file'||i.type==='folder')mkRow(P,i.type==='folder'?'▸':'◦',i.title||bn((i.path||'').split('/').pop()),()=>openBm(i),i.type==='folder'?'d':'',pad);
+      else if(i.type==='search')mkRow(P,'⌕',i.query||'поиск',()=>{$('#q').value=i.query;runSearch()},'',pad)});
+    draw(B.data.items,0);if(!B.data.items.length)hint(P,'Закладок нет (файл .obsidian/bookmarks.json не найден или пуст)');return}
   if(!t||t.kind!=='md')return hint(P,'Открой заметку');
   if(pane==='out'){let fence=0,n=0;t.text.split('\n').forEach(l=>{if(/^```/.test(l))fence^=1;const m=!fence&&l.match(/^(#{1,6})\s+(.+)/);
     if(m){const i=n++;mkRow(P,'#',m[2],()=>{t.edit=false;renderNote();closeD();const h=$('#main').querySelectorAll('h1,h2,h3,h4,h5,h6')[i];h&&h.scrollIntoView()},'',14+(m[1].length-1)*14)}});if(!n)hint(P,'Заголовков нет');return}
   if(pane==='ol'){const l=links(t.text);if(!l.length)hint(P,'Исходящих ссылок нет');l.forEach(n=>mkRow(P,'↗',n,()=>{closeD();openByName(n)}));return}
   if(pane==='bl'){hint(P,'Ищу…');const base=bn(t.name).toLowerCase();
-    const rs=(await ls(`fullText contains '${q1(bn(t.name))}' and trashed=false`)).filter(f=>isMd(f)&&f.id!==t.id).slice(0,25);
+    const rs=(await ls(`fullText contains '${q1(bn(t.name))}' and trashed=false`).catch(()=>[])).filter(f=>isMd(f)&&f.id!==t.id).slice(0,25);
     const hit=(await Promise.all(rs.map(async f=>{try{return links(await api(`files/${f.id}?alt=media&supportsAllDrives=true`,{},true)).some(l=>l.toLowerCase()===base)?f:0}catch{return 0}}))).filter(Boolean);
-    P.innerHTML='';if(!hit.length)hint(P,'Входящих ссылок нет');hit.forEach(f=>mkRow(P,'↙',bn(f.name),()=>safeOpen(f)))}});
-const runSearch=safe(async()=>{const v=$('#q').value.trim();if(!v)return renderPane();
-  const P=$('#pane'),s=q1(v.replace(/^#/,''));P.innerHTML='';hint(P,'Ищу…');
-  const rs=(await ls(`(name contains '${s}' or fullText contains '${s}') and trashed=false and mimeType!='${FOLDER}'`)).filter(isMd);
-  P.innerHTML='';if(!rs.length)hint(P,'Ничего не найдено');rs.forEach(f=>mkRow(P,'◦',bn(f.name),()=>safeOpen(f)))});
+    P.innerHTML='';if(!hit.length)hint(P,'Входящих ссылок нет');hit.forEach(f=>mkRow(P,'↙',bn(f.name),()=>safeOpen(f)))}}catch(e){$('#pane').innerHTML='';hint($('#pane'),'Ошибка: '+e.message)}};
+const runSearch=async()=>{const v=$('#q').value.trim();if(!v)return renderPane();
+  const P=$('#pane'),s=q1(v.replace(/^#/,'')),Q=c=>`${c} contains '${s}' and trashed=false and mimeType!='${FOLDER}'`;P.innerHTML='';hint(P,'Ищу…');let err=null;
+  const [a,b]=await Promise.all([ls(Q('name')).catch(e=>(err=e,[])),ls(Q('fullText')).catch(e=>(err=e,[]))]);
+  const m=new Map();[...a,...b].filter(isMd).forEach(f=>m.set(f.id,f));P.innerHTML='';
+  if(!m.size)hint(P,err?'Ошибка: '+err.message:'Ничего не найдено');m.forEach(f=>mkRow(P,'◦',bn(f.name),()=>safeOpen(f)))};
 let qh;$('#q').oninput=()=>{clearTimeout(qh);qh=setTimeout(runSearch,500)};
 $('#bh').onclick=openHome;$('#bd').onclick=openDaily;
-$('#bn').onclick=safe(async()=>{let n=prompt('Название новой заметки');if(!n)return;n=n.trim().replace(/\.md$/i,'');
-  const f=await mk(n+'.md',LS.root,'text/markdown','# '+n+'\n\n');kids.clear();await openFile(f);cur().edit=true;renderNote()});
+$('#bn').onclick=()=>{const d=curDir||LS.root;if(!LS.root)return;sheet('Создать в: '+(names.get(d)||LS.rootName),[['📄 Новая заметка',()=>mkIn(d,'note')],['📁 Новая папка',()=>mkIn(d,'folder')],['📂 Выбрать другую папку…',async()=>{const f=await pickFolder('Создать в');if(f){curDir=f.id;names.set(f.id,f.name);$('#bn').click()}}]])};
 
 /* Right drawer: settings */
 function drawSet(){$('#set').innerHTML=`<label>OAuth Client ID</label><input id="cid" value="${esc(LS.cid||'')}" autocapitalize="off" autocorrect="off">
