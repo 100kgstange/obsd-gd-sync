@@ -32,6 +32,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative}
 .co.warning,.co.caution{border-left-color:#e0a030}.co.danger,.co.error,.co.bug{border-left-color:#e05555}.co.tip,.co.success{border-left-color:#3cb27a}
 .note table{border-collapse:collapse;display:block;overflow-x:auto}.note th,.note td{border:1px solid var(--ln);padding:6px 10px}
 .note img,.note video{max-width:100%;border-radius:8px}.emb audio{width:100%}.emb.tx{border-left:2px solid var(--ac2);padding-left:12px;margin:1em 0}
+.dv{background:var(--pn);border:1px solid var(--ln);border-radius:var(--r);margin:1em 0;padding:9px 13px;color:var(--mu);font-size:14px}.dv summary{cursor:pointer}.dv pre{margin:10px 0 0;font-size:12px}
 .file{display:inline-block;background:var(--pn);border:1px solid var(--ln);padding:8px 14px;border-radius:var(--r);text-decoration:none}
 .note hr{border:0;border-top:1px solid var(--ln)}.note li input{margin-right:6px;accent-color:var(--ac)}
 textarea{display:block;width:100%;height:100%;background:var(--bg);color:var(--tx);border:0;outline:0;resize:none;padding:16px 18px 100px;font:calc(var(--fs) - 2px)/1.6 ui-monospace,Menlo,monospace}
@@ -174,7 +175,9 @@ function renderNote(){
   a.querySelectorAll('a[href^="http"]').forEach(l=>l.target='_blank');
   a.querySelectorAll('.tag').forEach(g=>g.onclick=()=>{openD('l');$('#q').value=g.textContent;runSearch()});
   a.querySelectorAll('blockquote').forEach(b=>{const p=b.querySelector('p'),k=p&&p.innerHTML.match(/^\[!(\w+)\][+-]?\s*([^<\n]*)(<br>)?/);
-    if(k){b.className='co '+k[1].toLowerCase();p.innerHTML=`<b>${k[2]||k[1]}</b><br>`+p.innerHTML.slice(k[0].length)}})}
+    if(k){b.className='co '+k[1].toLowerCase();p.innerHTML=`<b>${k[2]||k[1]}</b><br>`+p.innerHTML.slice(k[0].length)}});
+  a.querySelectorAll('pre>code').forEach(c=>{const m=c.className.match(/language-(dataviewjs|dataview|tasks|base|query|meta-bind\S*|button|templater\S*)/);
+    if(m){const p=c.parentElement,d=document.createElement('details');d.className='dv';d.innerHTML=`<summary>⚙ ${m[1]}: блок плагина Obsidian (здесь не выполняется)</summary>`;p.replaceWith(d);d.appendChild(p)}})}
 async function openByName0(n){
   const f=await fileByName(n+'.md')||(await fileByName(n));
   if(f)return safeOpen(f);
